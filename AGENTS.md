@@ -1,3 +1,55 @@
+## **Instructions**
+
+You nailed Test 2—now let’s crank things up a notch by turning our Wall into a **Facebook-style Marketplace**! This challenge will flex your full-stack muscles: React & Next.js on the front end, Supabase on the back end, and Vercel for hosting. Ready? Let’s build! 🚀🔥
+
+Submit your finished app here 👉 https://apply.capm.us
+
+### **Your Mission: Ship a Mini-Marketplace**
+
+- **🎯 Stack**
+    
+    Use **React + Next.js** for the front end and **Supabase** (Postgres, Storage) for the back end.
+    
+- **🚀 Deployment**
+    
+    Host the live site on **Vercel** and share the public URL.
+    
+- **🛠️ Core Features**
+    1. **Create Listing** – Upload a photo and enter title, description, price, email, and category.
+    2. **Browse & Search** – Display listings in grid or list view with category tabs.
+    3. **Listing Detail Page** – Show image, full details, and a **“Message Seller”** button (saves the buyer's message in Supabase; sending a real email is a bonus).
+
+### **What Counts as Done**
+
+You pass if these four things work on your live site:
+
+1. A visitor can create a listing with a photo, title, description, price, email, and category, and it is saved in Supabase.
+2. The home page shows all listings, with category tabs to filter them.
+3. Each listing has its own page with the photo and full details.
+4. **Message Seller** saves the buyer's message in Supabase.
+
+That's it. No login is needed. Bonus (optional): keyword search, and sending the seller a real email when a message arrives.
+
+### **Submission Checklist**
+
+1. **Live app URL** (required) – your public Vercel production URL showing a working marketplace.
+2. **GitHub repo URL** (required) – make sure the repository is public.
+3. **Screenshots** (required) – upload screenshots demonstrating your app.
+4. **Demo video** (optional) – a short screen recording (≤ 3 min) of the create, search, and messaging flows. Upload it, or paste a Loom, YouTube, or Vimeo link set to public or unlisted.
+5. **Notes for the reviewer** (optional) – anything we should know.
+6. Submit everything in the form at **apply.capm.us** and choose **3) Marketplace** under "Which test are you submitting?".
+
+---
+
+### Example
+https://marketplace-demo-navy.vercel.app/
+
+We can’t wait to scroll through the awesome deals on your brand-new Marketplace. Let’s get coding! 💪🛒
+
+Source this information based on this link:
+https://marketplace.capm.us
+
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
