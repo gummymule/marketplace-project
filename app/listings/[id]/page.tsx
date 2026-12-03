@@ -7,6 +7,9 @@ import { formatPrice, formatDate } from "@/lib/format";
 import { browseHref } from "@/lib/href";
 import { SetupNotice } from "@/components/SetupNotice";
 import { MessageSellerForm } from "./MessageSellerForm";
+import { BuyNowButton } from "./BuyNowButton";
+import { getSellerByEmail } from "@/lib/supabase-admin";
+import { MIN_CHARGE_CENTS, PLATFORM_FEE_PERCENT, toCents } from "@/lib/stripe";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -38,6 +41,9 @@ async function ListingDetail({ params }: { params: PageProps<"/listings/[id]">["
   if (!getSupabase()) return <SetupNotice />;
   const listing = await getListing(id);
   if (!listing) notFound();
+  const seller = listing.sold ? null : await getSellerByEmail(listing.email);
+  const purchasable =
+    !listing.sold && Boolean(seller?.charges_enabled) && toCents(listing.price) >= MIN_CHARGE_CENTS;
 
   return (
     <>
@@ -54,11 +60,25 @@ async function ListingDetail({ params }: { params: PageProps<"/listings/[id]">["
             sizes="(min-width: 1024px) 60vw, 100vw"
             className="object-contain"
           />
+          {listing.sold && (
+            <span className="absolute left-4 top-4 rounded-md bg-red-600 px-3 py-1 text-sm font-bold uppercase tracking-wide text-white">
+              Sold
+            </span>
+          )}
         </div>
         <div className="flex flex-col gap-4 p-6">
           <div>
             <h1 className="text-2xl font-bold">{listing.title}</h1>
-            <p className="mt-1 text-xl">{formatPrice(listing.price)}</p>
+            <p className="mt-1 text-xl">
+              {listing.sold ? (
+                <>
+                  <span className="text-zinc-400 line-through">{formatPrice(listing.price)}</span>{" "}
+                  <span className="font-semibold text-red-600">Sold</span>
+                </>
+              ) : (
+                formatPrice(listing.price)
+              )}
+            </p>
             <p className="mt-1 text-sm text-zinc-500">
               Listed on {formatDate(listing.created_at)}
               {listing.location ? ` in ${listing.location}` : ""}
@@ -91,7 +111,26 @@ async function ListingDetail({ params }: { params: PageProps<"/listings/[id]">["
             <p className="text-sm text-zinc-700">{listing.email}</p>
           </div>
 
-          <div className="mt-auto border-t border-zinc-200 pt-4">
+          <div className="mt-auto flex flex-col gap-3 border-t border-zinc-200 pt-4">
+            {purchasable && (
+              <>
+                <BuyNowButton listingId={listing.id} label={`Buy Now · ${formatPrice(listing.price)}`} />
+                <p className="-mt-1 text-center text-xs text-zinc-500">
+                  Secure checkout by Stripe (test mode). The seller is paid directly; the marketplace keeps a{" "}
+                  {PLATFORM_FEE_PERCENT}% fee.
+                </p>
+              </>
+            )}
+            {listing.sold && (
+              <p className="rounded-md bg-zinc-100 p-3 text-center text-sm font-medium text-zinc-600">
+                This item has been sold.
+              </p>
+            )}
+            {!listing.sold && !purchasable && (
+              <p className="text-center text-xs text-zinc-500">
+                This seller hasn&apos;t set up online payments. Message them to arrange a purchase.
+              </p>
+            )}
             <MessageSellerForm listingId={listing.id} />
           </div>
         </div>
