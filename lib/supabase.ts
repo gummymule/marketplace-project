@@ -30,4 +30,6 @@ export type Listing = {
   category: string;
   location: string | null;
   image_url: string;
+  sold: boolean;
+  sold_at: string | null;
 };

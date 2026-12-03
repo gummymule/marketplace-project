@@ -24,12 +24,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </span>
               Marketplace
             </Link>
-            <Link
-              href="/create"
-              className="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
-            >
-              + Create new listing
-            </Link>
+            <nav className="flex items-center gap-2">
+              <Link
+                href="/sell"
+                className="rounded-md px-3 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-100"
+              >
+                Get paid
+              </Link>
+              <Link
+                href="/create"
+                className="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+              >
+                + Create new listing
+              </Link>
+            </nav>
           </div>
         </header>
         <div className="flex flex-1 flex-col">{children}</div>
