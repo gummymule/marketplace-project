@@ -1,4 +1,4 @@
--- Test 4: Stripe Connect. Run this once in the Supabase SQL editor,
+-- Stripe Connect. Run this once in the Supabase SQL editor,
 -- after schema.sql (it is safe to run more than once).
 
 -- Listings can be sold.

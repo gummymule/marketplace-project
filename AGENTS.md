@@ -1,137 +1,88 @@
-## **Instructions**
+# Marketplace: project guide and plan
 
-You nailed Test 2—now let’s crank things up a notch by turning our Wall into a **Facebook-style Marketplace**! This challenge will flex your full-stack muscles: React & Next.js on the front end, Supabase on the back end, and Vercel for hosting. Ready? Let’s build! 🚀🔥
+A Facebook-style marketplace where anyone can list an item, browse, message a seller, and buy with a card. Sellers are paid through Stripe Connect and the platform keeps a small fee. Payments run in Stripe's sandbox (test mode) only.
 
-Submit your finished app here 👉 https://apply.capm.us
+Setup, environment variables, deployment and manual testing steps are in [README.md](README.md). This file covers the plan, the decisions behind it, and the rules to follow when changing the code.
 
-### **Your Mission: Ship a Mini-Marketplace**
+## Stack
 
-- **🎯 Stack**
-    
-    Use **React + Next.js** for the front end and **Supabase** (Postgres, Storage) for the back end.
-    
-- **🚀 Deployment**
-    
-    Host the live site on **Vercel** and share the public URL.
-    
-- **🛠️ Core Features**
-    1. **Create Listing** – Upload a photo and enter title, description, price, email, and category.
-    2. **Browse & Search** – Display listings in grid or list view with category tabs.
-    3. **Listing Detail Page** – Show image, full details, and a **“Message Seller”** button (saves the buyer's message in Supabase; sending a real email is a bonus).
+- **Front end:** Next.js 16 (App Router), React 19, Tailwind CSS 4
+- **Back end:** Supabase (Postgres, Storage, Row Level Security)
+- **Payments:** Stripe Connect with hosted Checkout
+- **Email:** Resend (optional)
+- **Hosting:** Vercel
 
-### **What Counts as Done**
+## Product decisions
 
-You pass if these four things work on your live site:
+- **No login.** Sellers are identified by the email on their listings. Emails in `sellers` are stored in lowercase.
+- **Direct charges.** Each payment is created on the seller's connected account, with an application fee for the platform. The fee is 10% (`PLATFORM_FEE_PERCENT` in `lib/stripe.ts`).
+- **Only onboarded sellers can sell online.** Buy Now requires `charges_enabled`, an unsold listing, and a price of at least $0.50.
+- **One listing is one item.** A paid order marks the listing as Sold.
+- **USD only.**
 
-1. A visitor can create a listing with a photo, title, description, price, email, and category, and it is saved in Supabase.
-2. The home page shows all listings, with category tabs to filter them.
-3. Each listing has its own page with the photo and full details.
-4. **Message Seller** saves the buyer's message in Supabase.
+## Plan
 
-That's it. No login is needed. Bonus (optional): keyword search, and sending the seller a real email when a message arrives.
+Checked items are implemented in the code.
 
-### **Submission Checklist**
+### Phase 1: Marketplace core
 
-1. **Live app URL** (required) – your public Vercel production URL showing a working marketplace.
-2. **GitHub repo URL** (required) – make sure the repository is public.
-3. **Screenshots** (required) – upload screenshots demonstrating your app.
-4. **Demo video** (optional) – a short screen recording (≤ 3 min) of the create, search, and messaging flows. Upload it, or paste a Loom, YouTube, or Vimeo link set to public or unlisted.
-5. **Notes for the reviewer** (optional) – anything we should know.
-6. Submit everything in the form at **apply.capm.us** and choose **3) Marketplace** under "Which test are you submitting?".
+- [x] Schema for `listings` and `messages`, RLS policies, and the `listing-images` bucket (`supabase/schema.sql`)
+- [x] Create listing: photo, title, description, price, email, category, optional location (`app/create/`)
+- [x] Home page with category tabs and grid / list view (`app/page.tsx`)
+- [x] Keyword search, combined with the category filter
+- [x] Listing detail page with photo and full details (`app/listings/[id]/page.tsx`)
+- [x] Message Seller: saved in `messages`, with an optional email to the seller (`app/listings/[id]/actions.ts`)
 
----
+**Done when:** a visitor can create a listing, find it by category or search, open it, and send a message that is saved in Supabase.
 
-### Example
-https://marketplace-demo-navy.vercel.app/
+### Phase 2: Payments
 
-We can’t wait to scroll through the awesome deals on your brand-new Marketplace. Let’s get coding! 💪🛒
+- [x] Schema for `sellers` and `orders`, and sold status on listings (`supabase/migrations/002_stripe_connect.sql`)
+- [x] Seller onboarding through Stripe's hosted flow, with return and refresh routes (`app/sell/`)
+- [x] Buy Now: Checkout session as a direct charge with the platform fee (`app/listings/[id]/checkout.ts`)
+- [x] Signature-verified webhook for `checkout.session.completed` and `account.updated` (`app/api/stripe/webhook/route.ts`)
+- [x] Success page that records the order if the webhook is late (`app/orders/success/page.tsx`)
+- [x] Script that registers the webhook endpoint (`scripts/create-webhook.mjs`)
 
-Source this information based on this link:
-https://marketplace.capm.us
+**Done when:** a seller finishes onboarding, a test payment succeeds, the seller receives the amount minus the platform fee, the order is saved, and the listing shows as Sold.
 
-# Next Step!
-Please see this documentation, marketplace project connect to stripe
-https://stripe.capm.us
+### Phase 3: Next improvements
 
-## **Instructions**
+- [ ] Prevent double sales: two buyers can currently hold open Checkout sessions for the same listing and both pay
+- [ ] Verify email ownership before a seller connects Stripe or publishes a listing
+- [ ] Let sellers edit and remove their listings
+- [ ] Handle refunds and update the order status
+- [ ] Automated tests for the fee calculation, order recording and webhook
 
-Your Marketplace from Test 3 looks great. Now let's make it earn money! In this challenge you'll add **Stripe Connect** to the marketplace you already built, so sellers can get paid and buyers can purchase items with a **"Buy Now"** button. Everything runs in Stripe's **sandbox (test mode)**, so no real money moves. Ready? Let's build! 🚀💳
+## Working rules
 
-### **Your Mission: Add Payments to Your Marketplace**
+### Data and security
 
-- **🎯 Stack** — Build on top of your **Test 3 submission** (React + Next.js, Supabase, Vercel). Add the official **Stripe SDK** and use **Stripe Connect** for seller payouts.
-- **🧪 Sandbox only** — Use the **Stripe sandbox keys we provide** in the Sandbox Keys section below. You don't need to create your own Stripe account. Never commit the secret key to GitHub. Store the keys as environment variables in Vercel.
-- **🚀 Deployment** — Deploy the updated app on **Vercel** and share the public URL.
-- **🛠️ Core Features**
-    1. **Seller Onboarding** – A seller clicks **"Connect with Stripe"**, completes Stripe's hosted onboarding, and their connected account ID is saved in Supabase.
-    2. **Buy Now** – Listings from onboarded sellers show a **"Buy Now"** button that opens **Stripe Checkout** for that item's price. Listings from sellers who haven't onboarded should not be purchasable.
-    3. **Pay the Seller** – The payment is routed to the seller's connected account, and the marketplace keeps a small **platform fee** (for example 10%).
-    4. Order Confirmation – After payment, show a success page and record the order in Supabase. Use a Stripe webhook to confirm the payment and mark the listing as Sold.
+- Never commit `.env.local` or any key. Add new variables to `.env.example` with placeholder values and document them in the README.
+- Use `lib/supabase.ts` for public access under RLS. Use `lib/supabase-admin.ts` only on the server: it bypasses RLS.
+- `sellers` and `orders` have RLS on and no policies, so only the server can reach them. Visitors can send messages but can't read them.
+- Re-read price, seller and sold status on the server. Never trust values from the browser.
+- Put schema changes in a new numbered file in `supabase/migrations/`, and mirror them in `supabase/schema.sql`.
 
-### **What Counts as Done**
+### Payments
 
-You pass if these four things work on your live site:
+- Stay in Stripe test mode.
+- Verify the signature of every webhook request against the raw body.
+- Register the webhook with `connect: true`. Direct-charge events come from the connected account, and only a Connect endpoint receives them.
+- The Stripe sandbox is shared with other apps. Ignore events for unknown listings or accounts and return `200`. Only delete webhook endpoints this project created.
+- Keep `recordPaidCheckout` idempotent: both the webhook and the success page call it.
 
-1. A seller can click **Connect with Stripe** and finish Stripe's onboarding using test data.
-2. That seller's listings show a **Buy Now** button that opens Stripe Checkout.
-3. A test payment with the `4242 4242 4242 4242` card succeeds, and the seller is paid minus your platform fee.
-4. The buyer sees a success page, the order is saved in Supabase, and the listing shows as **Sold**.
+### Before finishing a change
 
-That's it. A few answers to make it easier:
-- **No login is needed.** Identify the seller by the email on their listing. For example, the seller enters their email on a "Connect with Stripe" page, and every listing with that email gets the Buy Now button.
-- **Any platform fee is fine.** 10% is a good default.
-- **Charge type:** create the payment on the seller's connected account with an application fee (a "direct charge"). The sandbox is set up for this. Destination charges are also accepted.
+1. Run `npm run lint` and `npm run build`.
+2. For changes to payments, go through the purchase flow in the README with test card `4242 4242 4242 4242`.
+3. Update the plan above and the README if behavior changed.
 
-### **Webhook Setup**
+## References
 
-Every app has its own URL, so you register your own webhook endpoint in the sandbox. You don't need Dashboard access; the secret key above is enough.
-
-**Step 1. Add a webhook route to your app**, for example `/api/stripe/webhook`, and deploy it. Use your public production Vercel URL, not a preview URL. Preview URLs are login-protected, so Stripe can't reach them.
-
-**Step 2. Register the endpoint with Stripe.** Save this as `scripts/create-webhook.mjs`, put in your own URL, and run it once with `node --env-file=.env.local scripts/create-webhook.mjs`:
-
-```
-import Stripe from "stripe";
-
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
-
-const endpoint = await stripe.webhookEndpoints.create({
-  url: "https://YOUR-APP.vercel.app/api/stripe/webhook",
-  connect: true,
-  enabled_events: ["checkout.session.completed", "account.updated"],
-});
-
-console.log("Signing secret:", endpoint.secret);
-```
-
-**Step 3. Save the signing secret.** The script prints a `whsec_...` value, and Stripe only shows it this once. Add it as `STRIPE_WEBHOOK_SECRET` in `.env.local` and in Vercel, then redeploy. Use it to verify the signature of every webhook request.
-
-Things to know:
-
-- **Why** `connect: true`**?** When the payment is created on the seller's connected account, the events come from that connected account, and only a Connect endpoint receives them. If you charge on the platform account instead (destination charges), the events come from the platform, so set `connect: false`.
-- **The sandbox is shared.** Your endpoint also receives events from other candidates' sellers. Ignore events for orders or accounts you don't recognize and return `200`. Only delete endpoints you created.
-- **Testing locally?** Install the Stripe CLI and run `stripe listen --api-key YOUR_SECRET_KEY --forward-connect-to localhost:3000/api/stripe/webhook`. It prints a temporary `whsec_...` secret to use in `.env.local` while it runs.
-
-### **Submission Checklist**
-
-1. **Live app URL** (required) – your public Vercel production URL, with at least one listing from an onboarded seller, so we can test a purchase with the `4242 4242 4242 4242` test card.
-2. **GitHub repo URL** (required) – make sure the repository is public, and that `.env.local` and your keys are not committed.
-3. **Screenshots** (required) – seller onboarding, the Buy Now checkout, the success page, and the order saved in Supabase.
-4. **Demo video** (optional) – a short screen recording (≤ 3 min) of the onboarding and purchase flows end to end. Upload it, or paste a Loom, YouTube, or Vimeo link set to public or unlisted.
-5. **Notes for the reviewer** (optional) – for example, which listing to buy and which seller is onboarded.
-6. Submit everything in the form at **apply.capm.us** and choose **4) Stripe Connect** under "Which test are you submitting?".
-
-### **Helpful Resources**
-
-- **Test card:** `4242 4242 4242 4242`, any future expiry date, any CVC, any ZIP. More test cards 👉 docs.stripe.com/testing
-- **Test data for seller onboarding** (fake identity and bank details) 👉 docs.stripe.com/connect/testing
-- **Stripe Connect overview** 👉 docs.stripe.com/connect
-- **Stripe webhooks** 👉 docs.stripe.com/webhooks
-
-Example submissions from past candidates are further down this page 👇
-
-We can't wait to buy something from your Marketplace. Let's get coding! 💪🛒
-
+- [Stripe Connect](https://docs.stripe.com/connect) and [onboarding test data](https://docs.stripe.com/connect/testing)
+- [Stripe webhooks](https://docs.stripe.com/webhooks)
+- [Stripe test cards](https://docs.stripe.com/testing)
 
 <!-- BEGIN:nextjs-agent-rules -->
 
